@@ -1,0 +1,28 @@
+{
+    "name": "greenflags/greenflags-php",
+    "description": "PHP SDK for GreenFlags feature flags: cached snapshot reads, geofence evaluation. Zero dependencies, billing-safe for PHP-FPM via pluggable snapshot cache.",
+    "keywords": ["feature-flags", "feature-toggles", "greenflags", "laravel"],
+    "type": "library",
+    "license": "MIT",
+    "homepage": "https://greenflags.dev",
+    "require": {
+        "php": ">=8.1",
+        "ext-json": "*"
+    },
+    "require-dev": {
+        "phpunit/phpunit": "^10.5"
+    },
+    "autoload": {
+        "psr-4": {
+            "GreenFlags\\": "src/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "GreenFlags\\Tests\\": "tests/"
+        }
+    },
+    "scripts": {
+        "test": "phpunit tests"
+    }
+}
