@@ -15,11 +15,17 @@ final class Flag
     public const TYPE_NUMBER = 'number';
     public const TYPE_JSON = 'json';
 
+    /**
+     * @param array{percentage: int}|null $rollout
+     * @param list<array{name: string, weight: int, value: mixed}>|null $variants
+     */
     public function __construct(
         public readonly string $key,
         public readonly string $type,
         public readonly mixed $value,
         public readonly ?Geofence $geofence = null,
+        public readonly ?array $rollout = null,
+        public readonly ?array $variants = null,
     ) {
     }
 
@@ -31,17 +37,36 @@ final class Flag
             $geofence = Geofence::fromArray($data['geofence']);
         }
 
+        $rollout = null;
+        if (isset($data['rollout']) && \is_array($data['rollout'])) {
+            $rollout = ['percentage' => (int) $data['rollout']['percentage']];
+        }
+
+        $variants = null;
+        if (isset($data['variants']) && \is_array($data['variants'])) {
+            $variants = [];
+            foreach ($data['variants'] as $variant) {
+                $variants[] = [
+                    'name' => (string) $variant['name'],
+                    'weight' => (int) $variant['weight'],
+                    'value' => $variant['value'] ?? null,
+                ];
+            }
+        }
+
         return new self(
             key: (string) $data['key'],
             type: (string) $data['type'],
             value: $data['value'] ?? null,
             geofence: $geofence,
+            rollout: $rollout,
+            variants: $variants,
         );
     }
 
     public function withValue(mixed $value): self
     {
-        return new self($this->key, $this->type, $value, $this->geofence);
+        return new self($this->key, $this->type, $value, $this->geofence, $this->rollout, $this->variants);
     }
 
     /** @return array<string, mixed> */
@@ -54,6 +79,12 @@ final class Flag
         ];
         if ($this->geofence !== null) {
             $data['geofence'] = $this->geofence->toArray();
+        }
+        if ($this->rollout !== null) {
+            $data['rollout'] = $this->rollout;
+        }
+        if ($this->variants !== null) {
+            $data['variants'] = $this->variants;
         }
 
         return $data;

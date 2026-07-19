@@ -324,3 +324,14 @@ Semver, while in `0.x`: `MINOR` can include API changes, `PATCH` are fixes. Vers
 - [`greenflags` on PyPI](https://pypi.org/project/greenflags/) — Python SDK
 - [`greenflags-go`](https://github.com/greenflags-dev/greenflags-go) — Go SDK
 - [`@greenflags/mcp`](https://www.npmjs.com/package/@greenflags/mcp) — MCP server for AI agents
+
+## Percentage rollout & variants
+
+Server processes serve many users, so identity is per call — resolve rollout/variants for a specific end user with:
+
+```php
+$value = $client->getFlagForUser('new-checkout', $userId);
+$enabled = $client->isEnabledForUser('new-checkout', $userId);
+```
+
+`getFlag` (no user) keeps returning the raw value (fail-open). Bucketing is deterministic and identical across every GreenFlags SDK and the server (`docs/rollout-hash-spec.md`).

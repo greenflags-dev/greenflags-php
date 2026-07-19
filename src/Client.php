@@ -130,6 +130,28 @@ final class Client
     }
 
     /**
+     * The evaluated value of $key for a specific end user, resolving
+     * percentage rollout and variants with the given user key (see
+     * docs/rollout-hash-spec.md). Server processes serve many users, so
+     * identity is per call. Chain: geofence -> variants -> rollout.
+     */
+    public function getFlagForUser(string $key, string $user, mixed $default = null): mixed
+    {
+        $flag = $this->snapshot[$key] ?? null;
+        if ($flag === null) {
+            return $default;
+        }
+
+        return $this->evaluateForUser($flag, $user)->value;
+    }
+
+    /** True only when $key exists and evaluates to true for $user. */
+    public function isEnabledForUser(string $key, string $user): bool
+    {
+        return $this->getFlagForUser($key, $user) === true;
+    }
+
+    /**
      * Sets (or clears with null) the end-user location used for geofence
      * evaluation. No network request is made.
      */
@@ -164,11 +186,50 @@ final class Client
         }
 
         $center = new Coordinates($flag->geofence->latitude, $flag->geofence->longitude);
-        $outside = Geo::haversineMeters($this->coordinates, $center) > $flag->geofence->radiusMeters;
+        $outside = Geo::distanceMeters($this->coordinates, $center) > $flag->geofence->radiusMeters;
         if (!$outside) {
             return $flag;
         }
 
         return $flag->withValue($flag->type === Flag::TYPE_BOOLEAN ? false : null);
+    }
+
+    private function offValue(Flag $flag): Flag
+    {
+        return $flag->withValue($flag->type === Flag::TYPE_BOOLEAN ? false : null);
+    }
+
+    private function evaluateForUser(Flag $flag, string $user): Flag
+    {
+        if ($this->coordinates !== null && $flag->geofence !== null) {
+            $center = new Coordinates($flag->geofence->latitude, $flag->geofence->longitude);
+            if (Geo::distanceMeters($this->coordinates, $center) > $flag->geofence->radiusMeters) {
+                return $this->offValue($flag);
+            }
+        }
+
+        if ($flag->variants !== null && $flag->variants !== []) {
+            $weighted = [];
+            foreach ($flag->variants as $variant) {
+                $weighted[] = ['name' => $variant['name'], 'weight' => $variant['weight']];
+            }
+            $assigned = Rollout::assignVariant($flag->key, $user, $weighted);
+            if ($assigned === null) {
+                return $flag; // beyond total weight -> base value
+            }
+            foreach ($flag->variants as $variant) {
+                if ($variant['name'] === $assigned) {
+                    return $flag->withValue($variant['value']);
+                }
+            }
+
+            return $flag;
+        }
+
+        if ($flag->rollout !== null && !Rollout::isIncluded($flag->key, $user, $flag->rollout['percentage'])) {
+            return $this->offValue($flag);
+        }
+
+        return $flag;
     }
 }

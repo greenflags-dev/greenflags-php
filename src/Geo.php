@@ -5,14 +5,17 @@ declare(strict_types=1);
 namespace GreenFlags;
 
 /**
- * Haversine distance — mirrors the JS/Dart/Python/Go SDK implementations
- * exactly. Internal, not part of the public surface.
+ * Great-circle (haversine) distance between two coordinates.
+ *
+ * This is the exact calculation the SDK runs internally to evaluate geofenced
+ * flags, exposed so consumers can show the live distance to a geofence without
+ * reimplementing it.
  */
 final class Geo
 {
     private const EARTH_RADIUS_METERS = 6371000;
 
-    public static function haversineMeters(Coordinates $a, Coordinates $b): float
+    public static function distanceMeters(Coordinates $a, Coordinates $b): float
     {
         $phi1 = deg2rad($a->latitude);
         $phi2 = deg2rad($b->latitude);
